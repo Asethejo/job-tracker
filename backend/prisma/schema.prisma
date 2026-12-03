@@ -1,0 +1,81 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Status {
+  APPLIED
+  INTERVIEWING
+  OFFER
+  REJECTED
+}
+
+enum ActivityType {
+  NOTE
+  EMAIL
+  CALL
+  INTERVIEW
+  FOLLOW_UP
+  STATUS_CHANGE
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime      @default(now())
+  applications Application[]
+  contacts     Contact[]
+}
+
+model Application {
+  id         String     @id @default(cuid())
+  company    String
+  role       String
+  status     Status     @default(APPLIED)
+  appliedOn  DateTime   @default(now())
+  followUpOn DateTime?
+  notes      String?
+  jobUrl     String?
+  interviewAt DateTime?
+  priority   Int        @default(0)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  userId     String
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activities Activity[]
+  contacts   Contact[]
+
+  @@index([userId])
+}
+
+model Activity {
+  id            String       @id @default(cuid())
+  type          ActivityType
+  summary       String
+  occurredAt    DateTime     @default(now())
+  applicationId String
+  application   Application  @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@index([applicationId])
+}
+
+model Contact {
+  id            String       @id @default(cuid())
+  name          String
+  email         String?
+  title         String?
+  notes         String?
+  createdAt     DateTime     @default(now())
+  userId        String
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  applicationId String?
+  application   Application? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+}
